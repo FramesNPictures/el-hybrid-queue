@@ -36,7 +36,7 @@ it('limits the lookahead to what SQS can delay', function (): void {
     expect($sent)->toHaveCount(0)->and(storedJobs())->toHaveCount(1);
 
     $this->travel(1)->seconds();
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
 
     expect($sent)->toHaveCount(1)
         ->and($sent[0]['DelaySeconds'])->toBe(900)
@@ -50,11 +50,11 @@ it('holds SQS FIFO jobs until they are due and keeps their message group', funct
     $job->messageGroup = 'customer-1';
     dispatch($job);
 
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
     expect($sent)->toHaveCount(0)->and(storedJobs())->toHaveCount(1);
 
     $this->travel(60)->seconds();
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
 
     expect($sent)->toHaveCount(1)
         ->and($sent[0]['MessageGroupId'])->toBe('customer-1')
@@ -84,7 +84,7 @@ it('pushes delayed jobs to beanstalkd', function (): void {
 
     TestJob::dispatch()->delay(now()->addDay())->onQueue('mail');
     $this->travel(86400 - 120)->seconds();
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
 
     expect(storedJobs())->toBeEmpty();
 });
@@ -96,7 +96,7 @@ it('keeps the Horizon tags and events', function (): void {
     TestJob::dispatch('direct');
     TestJob::dispatch('stored')->delay(now()->addDay());
     $this->travel(86400 - 60)->seconds();
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
 
     $direct = json_decode($this->redis->ready['queues:default'][0], true);
     $stored = json_decode($this->redis->delayed['queues:default:delayed'][0][1], true);

@@ -66,7 +66,7 @@ class HybridQueue extends DatabaseQueue
 
                 try {
                     $this->destination()->push(
-                        $record->payload,
+                        $this->morphedPayload()->toClasses($record->payload),
                         $record->queue,
                         max(0, $record->available_at - $this->currentTime()),
                     );
@@ -203,7 +203,7 @@ class HybridQueue extends DatabaseQueue
             return $this->destination()->push($payload, $name, $seconds);
         }
 
-        return parent::pushToDatabase($queue, $payload, $delay, $attempts);
+        return parent::pushToDatabase($queue, $this->morphedPayload()->toAliases($payload), $delay, $attempts);
     }
 
     protected function createPayload($job, $queue, $data = '', $delay = null)
@@ -280,6 +280,11 @@ class HybridQueue extends DatabaseQueue
         }
 
         return new Destination($this->manager->connection($this->destination));
+    }
+
+    protected function morphedPayload(): MorphedPayload
+    {
+        return new MorphedPayload($this->container);
     }
 
     protected function delayOf(mixed $job): mixed

@@ -9,47 +9,59 @@ use Illuminate\Contracts\Queue\Factory;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Throwable;
 
-#[AsCommand(name: 'hybrid-queue:relay')]
+#[AsCommand(name: 'queue:hybrid')]
 class RelayCommand extends Command
 {
-    protected $signature = 'hybrid-queue:relay
+    protected $signature = 'queue:hybrid
                             {connection?* : The hybrid queue connections to relay (default: all of them)}';
 
     protected $description = 'Move stored jobs that are due soon to their destination queue';
 
     public function handle(Factory $manager, ExceptionHandler $exceptions): int
     {
-        $status = self::SUCCESS;
+        $successful = true;
 
         foreach ($this->argument('connection') ?: $this->hybridConnections() as $name) {
-            $queue = $manager->connection($name);
-
-            if ( ! $queue instanceof HybridQueue) {
-                $this->components->error("Queue connection [{$name}] does not use the hybrid driver.");
-
-                $status = self::FAILURE;
-
-                continue;
-            }
-
-            $failed = 0;
-
-            $relayed = $queue->relay(function (Throwable $e) use ($exceptions, &$failed): void {
+            // A connection that is broken must not keep the others from being relayed.
+            try {
+                $successful = $this->relay($name, $manager, $exceptions) && $successful;
+            } catch (Throwable $e) {
                 $exceptions->report($e);
 
-                $failed++;
-            });
+                $this->components->error("Could not relay [{$name}]: {$e->getMessage()}");
 
-            $this->components->info("Relayed {$relayed} job(s) from [{$name}].");
-
-            if ($failed > 0) {
-                $this->components->error("Failed to relay {$failed} job(s) from [{$name}]. They will be retried.");
-
-                $status = self::FAILURE;
+                $successful = false;
             }
         }
 
-        return $status;
+        return $successful ? self::SUCCESS : self::FAILURE;
+    }
+
+    protected function relay(string $name, Factory $manager, ExceptionHandler $exceptions): bool
+    {
+        $queue = $manager->connection($name);
+
+        if ( ! $queue instanceof HybridQueue) {
+            $this->components->error("Queue connection [{$name}] does not use the hybrid driver.");
+
+            return false;
+        }
+
+        $failed = 0;
+
+        $relayed = $queue->relay(function (Throwable $e) use ($exceptions, &$failed): void {
+            $exceptions->report($e);
+
+            $failed++;
+        });
+
+        $this->components->info("Relayed {$relayed} job(s) from [{$name}].");
+
+        if ($failed > 0) {
+            $this->components->error("Failed to relay {$failed} job(s) from [{$name}]. They will be retried.");
+        }
+
+        return $failed === 0;
     }
 
     /**

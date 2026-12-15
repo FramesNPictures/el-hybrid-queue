@@ -10,11 +10,11 @@ it('only moves jobs that are due within the lookahead', function (): void {
     TestJob::dispatch('far')->delay(now()->addMonth());
     $payload = storedJobs()[0]->payload;
 
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
     expect(storedJobs())->toHaveCount(2);
 
     $this->travel(86400 - 120)->seconds();
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
 
     expect(storedJobs())->toHaveCount(1)
         ->and($this->redis->delayed['queues:default:delayed'])->toBe([
@@ -26,7 +26,7 @@ it('moves overdue jobs without a delay', function (): void {
     TestJob::dispatch()->delay(now()->addDay());
 
     $this->travel(2)->days();
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
 
     expect(storedJobs())->toBeEmpty()
         ->and($this->redis->ready['queues:default'])->toHaveCount(1);
@@ -38,7 +38,7 @@ it('moves more jobs than fit in one chunk', function (): void {
     }
 
     $this->travel(1)->days();
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
 
     expect(storedJobs())->toBeEmpty()
         ->and($this->redis->ready['queues:default'])->toHaveCount(250);
@@ -50,16 +50,16 @@ it('keeps jobs that could not be moved and retries them after retry_after', func
     $this->travel(1)->days();
 
     $this->redis->refuse = 'poison';
-    $this->artisan('hybrid-queue:relay')->assertFailed();
+    $this->artisan('queue:hybrid')->assertFailed();
     expect(storedJobs())->toHaveCount(1)
         ->and($this->redis->ready['queues:default'])->toHaveCount(1);
 
     $this->redis->refuse = null;
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
     expect(storedJobs())->toHaveCount(1);
 
     $this->travel(90)->seconds();
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
     expect(storedJobs())->toBeEmpty()
         ->and($this->redis->ready['queues:default'])->toHaveCount(2);
 });
@@ -69,13 +69,13 @@ it('leaves rows reserved by another relay alone', function (): void {
     $this->travel(1)->days();
     DB::table('jobs_hybrid')->update(['reserved_at' => now()->getTimestamp()]);
 
-    $this->artisan('hybrid-queue:relay')->assertSuccessful();
+    $this->artisan('queue:hybrid')->assertSuccessful();
 
     expect(storedJobs())->toHaveCount(1)->and($this->redis->ready)->toBeEmpty();
 });
 
 it('fails for connections that are not hybrid', function (): void {
-    $this->artisan('hybrid-queue:relay', ['connection' => ['database']])->assertFailed();
+    $this->artisan('queue:hybrid', ['connection' => ['database']])->assertFailed();
 });
 
 it('runs jobs end to end with a worker', function (string $connection): void {
@@ -88,7 +88,7 @@ it('runs jobs end to end with a worker', function (string $connection): void {
     expect(TestJob::$handled)->toBe(['now']);
 
     $this->travel(1)->weeks();
-    $this->artisan('hybrid-queue:relay');
+    $this->artisan('queue:hybrid');
     $this->artisan('queue:work', ['connection' => $connection, '--stop-when-empty' => true, '--sleep' => 0]);
 
     expect(TestJob::$handled)->toBe(['now', 'later'])->and(Queue::size())->toBe(0);
@@ -96,7 +96,7 @@ it('runs jobs end to end with a worker', function (string $connection): void {
 
 describe('schedule', function (): void {
     $events = fn () => collect(app(Schedule::class)->events())
-        ->filter(fn ($event) => str_contains($event->command, 'hybrid-queue:relay'))->values();
+        ->filter(fn ($event) => str_contains($event->command, 'queue:hybrid'))->values();
 
     $reschedule = function (): void {
         app()->forgetInstance(Schedule::class);
@@ -106,7 +106,7 @@ describe('schedule', function (): void {
     it('relays every minute by default', function () use ($events): void {
         expect($events())->toHaveCount(1)
             ->and($events()[0]->expression)->toBe('* * * * *')
-            ->and($events()[0]->command)->toContain('hybrid-queue:relay')->toContain('hybrid');
+            ->and($events()[0]->command)->toContain('queue:hybrid')->toContain('hybrid');
     });
 
     it('uses the configured cron expression', function () use ($events, $reschedule): void {
