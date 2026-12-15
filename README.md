@@ -1,5 +1,7 @@
 # El Hybrid Queue
 
+[![Tests](https://github.com/FramesNPictures/el-hybrid-queue/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/FramesNPictures/el-hybrid-queue/actions/workflows/tests.yml)
+
 A Laravel queue driver for jobs that are due days, weeks or months ahead.
 
 Jobs are stored with Laravel's own database queue. Once a minute, a scheduled command moves the jobs
