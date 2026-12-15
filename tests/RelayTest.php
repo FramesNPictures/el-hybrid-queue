@@ -98,10 +98,8 @@ describe('schedule', function (): void {
     $events = fn () => collect(app(Schedule::class)->events())
         ->filter(fn ($event) => str_contains($event->command, 'queue:hybrid'))->values();
 
-    $reschedule = function (): void {
-        app()->forgetInstance(Schedule::class);
-        app()->getProvider(FNP\ElHybridQueue\ElHybridQueueModule::class)->defineSchedule(app(Schedule::class));
-    };
+    // The provider fills the schedule again when it is next resolved.
+    $reschedule = fn () => app()->forgetInstance(Schedule::class);
 
     it('relays every minute by default', function () use ($events): void {
         expect($events())->toHaveCount(1)

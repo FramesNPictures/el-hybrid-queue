@@ -2,14 +2,14 @@
 
 namespace FNP\ElHybridQueue\Tests;
 
-use FNP\ElHybridQueue\ElHybridQueueModule;
+use FNP\ElHybridQueue\HybridQueueServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 
 abstract class TestCase extends OrchestraTestCase
 {
     protected function getPackageProviders($app): array
     {
-        return [ElHybridQueueModule::class];
+        return [HybridQueueServiceProvider::class];
     }
 
     protected function defineEnvironment($app): void

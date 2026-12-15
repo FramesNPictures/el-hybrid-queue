@@ -1,6 +1,5 @@
 <?php
 
-use FNP\ElHybridQueue\ElHybridQueueModule;
 use FNP\ElHybridQueue\Tests\Fixtures\TestJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +71,6 @@ it('relays the other connections when one is broken', function (): void {
 
 it('schedules each connection separately', function (): void {
     app()->forgetInstance(Schedule::class);
-    app()->getProvider(ElHybridQueueModule::class)->defineSchedule(app(Schedule::class));
 
     expect(collect(app(Schedule::class)->events())->pluck('expression')->all())->toBe(['* * * * *', '*/5 * * * *']);
 });

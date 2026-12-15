@@ -6,7 +6,6 @@
   "keywords": ["laravel", "queue", "delayed", "scheduled", "redis", "sqs", "beanstalkd"],
   "require": {
     "php": "^8.2",
-    "framesnpictures/el-module": "^1.1",
     "illuminate/console": "^12.0 || ^13.0",
     "illuminate/contracts": "^12.0 || ^13.0",
     "illuminate/database": "^12.0 || ^13.0",
@@ -50,7 +49,7 @@
   "extra": {
     "laravel": {
       "providers": [
-        "FNP\\ElHybridQueue\\ElHybridQueueModule"
+        "FNP\\ElHybridQueue\\HybridQueueServiceProvider"
       ]
     }
   }
