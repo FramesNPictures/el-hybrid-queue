@@ -101,6 +101,27 @@ SendInvoice::dispatch($invoice)->onQueue('mail')->delay(now()->addWeeks(2));
 $user->notify((new TrialEnding)->delay(now()->addDays(12)));
 ```
 
+Laravel's `dispatch()` helper works the same way:
+
+```php
+// On the default connection
+dispatch(new SendRenewalReminder($subscription))->delay(now()->addMonths(11));
+
+// On a specific hybrid connection and queue
+dispatch(new SendRenewalReminder($subscription))
+    ->onConnection('hybrid')
+    ->onQueue('mail')
+    ->delay(now()->addMonths(11));
+
+// A closure
+dispatch(function () use ($user) {
+    $user->update(['trial_ended' => true]);
+})->onConnection('hybrid')->delay(now()->addDays(14));
+```
+
+For long delays, prefer a job class over a closure. A closure's code is stored in the table, so later fixes to it do
+not reach the jobs already waiting. It is also signed with your `APP_KEY`, so those jobs fail if the key changes.
+
 **3. Run the scheduler**, which moves stored jobs to the destination. In production, add Laravel's usual
 cron entry:
 
