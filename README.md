@@ -354,3 +354,7 @@ there, within its limits.
 composer test
 composer lint
 ```
+
+## License
+
+Released under the [MIT license](LICENCE.md).
